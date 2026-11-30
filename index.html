@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Video to Explainer MVP + Video Maker</title>
+  <title>Video to Explainer</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; line-height: 1.5; }
@@ -12,7 +12,7 @@
     h1 { font-size: 1.25rem; margin: 0 0 4px 0; color: #38bdf8; }
     .sub { font-size: 0.85rem; color: #94a3b8; margin: 0; }
     label { display: block; font-size: 0.88rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
-    input[type="password"], select, textarea {
+    input[type="password"], input[type="number"], input[type="file"], select, textarea {
       width: 100%; padding: 10px 12px; border-radius: 10px;
       border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem;
     }
@@ -24,7 +24,7 @@
     }
     button.secondary { background: #334155; color: #f1f5f9; }
     button.success { background: #059669; color: #fff; width: 100%; padding: 12px; font-size: 1rem; }
-    button.purple { background: #7c3aed; color: #fff; }
+    button.purple { background: #7c3aed; color: #fff; width: 100%; padding: 12px; font-size: 1rem; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     video, canvas {
       width: 100%; max-height: 360px; border-radius: 10px;
@@ -36,7 +36,7 @@
     .hint { font-size: 0.78rem; color: #94a3b8; margin-top: 6px; }
     .download-box { margin-top: 12px; display: none; }
     .download-link {
-      display: inline-block; padding: 11px 16px; border-radius: 10px;
+      display: inline-block; padding: 12px 16px; border-radius: 10px;
       background: #16a34a; color: #fff; text-decoration: none; font-weight: 700;
     }
   </style>
@@ -44,8 +44,8 @@
 <body>
   <div class="container">
     <div class="card">
-      <h1>Video to Explainer (MVP)</h1>
-      <p class="sub">ছোট ভিডিও থেকে স্ক্রিপ্ট, TTS ভয়েস এবং এক্সপ্লেইন ভিডিও ফাইল তৈরি করুন</p>
+      <h1>Video to Explainer</h1>
+      <p class="sub">ভিডিও থেকে স্ক্রিপ্ট, TTS ভয়েস এবং কাস্টম ভিডিও ডাউনলোড করুন</p>
     </div>
 
     <div class="card">
@@ -55,7 +55,7 @@
         <button onclick="saveApiKey()">Save Key</button>
         <button class="secondary" onclick="clearApiKey()">Clear</button>
       </div>
-      <div class="hint">Key শুধু আপনার ফোনের ব্রাউজারে সেভ থাকবে। কারও সাথে শেয়ার করবেন না।</div>
+      <div class="hint">Key শুধু আপনার ফোনের ব্রাউজারে সেভ থাকবে।</div>
 
       <div class="row">
         <div style="flex:1; min-width: 140px;">
@@ -85,20 +85,20 @@
     </div>
 
     <div class="card">
-      <label for="videoInput">ভিডিও সিলেক্ট করুন (শুরুতে ৩০–৯০ সেকেন্ডের ছোট ভিডিও দিন)</label>
+      <label for="videoInput">ভিডিও আপলোড / সিলেক্ট করুন</label>
       <input type="file" id="videoInput" accept="video/*" onchange="handleVideoSelect(event)" />
-      <video id="videoPreview" class="source-vid" controls></video>
+      <video id="videoPreview" class="source-vid" controls playsinline></video>
 
       <div class="row">
-        <button class="success" id="genBtn" onclick="generateExplainer()">Generate Explainer Script</button>
+        <button class="success" id="genBtn" onclick="generateExplainer()">Generate Script</button>
       </div>
       <div class="status" id="statusText"></div>
     </div>
 
     <div class="card">
-      <label for="scriptOutput">Explainer Script (এডিটও করতে পারবেন)</label>
+      <label for="scriptOutput">Explainer Script</label>
       <textarea id="scriptOutput">### Hook
-এই ছোট ভিডিওটির মূল বিষয় সহজ ভাষায় তুলে ধরা হলো।
+এই ভিডিওটির মূল বিষয় সহজ ভাষায় তুলে ধরা হলো।
 
 ### Key Points
 - **পয়েন্ট ১:** মূল ধারণাটি সহজে বোঝার মতো করে সাজানো হয়েছে।
@@ -116,7 +116,7 @@
     </div>
 
     <div class="card">
-      <label>Explainer Video Maker (Ratio, Quality & Download)</label>
+      <label>Video Export & Download (সর্বোচ্চ ১ ঘণ্টা / ৬০ মিনিট)</label>
       <div class="row" style="margin-top: 0;">
         <div style="flex:1; min-width: 140px;">
           <label for="ratioSelect">Video Ratio</label>
@@ -130,23 +130,19 @@
           <label for="qualitySelect">Quality</label>
           <select id="qualitySelect" onchange="applyCanvasSettings()">
             <option value="high">High (HD)</option>
-            <option value="medium" selected>Medium (Balanced)</option>
+            <option value="medium" selected>Medium</option>
             <option value="low">Low (Small Size)</option>
           </select>
         </div>
       </div>
 
       <div class="row">
-        <div style="flex:1; min-width: 140px;">
-          <label for="secPerSlide">প্রতি স্লাইডের সময়</label>
-          <select id="secPerSlide">
-            <option value="3">৩ সেকেন্ড</option>
-            <option value="4" selected>৪ সেকেন্ড</option>
-            <option value="5">৫ সেকেন্ড</option>
-          </select>
+        <div style="flex:1; min-width: 160px;">
+          <label for="totalMinutes">মোট ভিডিও দৈর্ঘ্য (মিনিট, সর্বোচ্চ ৬০)</label>
+          <input type="number" id="totalMinutes" min="0.1" max="60" step="0.5" value="1" oninput="clampMinutes()" />
         </div>
         <div style="flex:1; min-width: 140px;">
-          <label for="themeSelect">স্লাইড থিম</label>
+          <label for="themeSelect">থিম</label>
           <select id="themeSelect" onchange="applyCanvasSettings()">
             <option value="ocean">Ocean Dark</option>
             <option value="emerald">Emerald Focus</option>
@@ -158,23 +154,22 @@
       <canvas id="explainerCanvas" width="1280" height="720"></canvas>
 
       <div class="row">
-        <button class="purple" id="recordBtn" onclick="recordExplainerVideo()">Record Explainer Video</button>
-        <button class="secondary" onclick="previewSlidesOnce()">Preview Slides</button>
+        <button class="purple" id="buildBtn" onclick="buildAndPrepareDownload()">Create Video for Download</button>
       </div>
 
       <div class="download-box" id="downloadBox">
-        <a class="download-link" id="downloadLink" download="explainer-video.webm">Download Video (.webm)</a>
+        <a class="download-link" id="downloadLink" download="explainer-video.webm">Download Video</a>
         <div class="hint" id="fileMeta"></div>
       </div>
-      <div class="hint">দ্রষ্টব্য: WebView/Acode-এ সরাসরি ডাউনলোড না হলে Download বাটনটি চেপে ধরে "Download link" সিলেক্ট করুন অথবা Chrome-এ ফাইলটি খুলুন।</div>
+      <div class="hint">১ মিনিট থেকে শুরু করে ৬০ মিনিট (১ ঘণ্টা) পর্যন্ত সেট করতে পারবেন। ডাউনলোড না হলে লিংকটি চেপে ধরে Download link দিন।</div>
     </div>
   </div>
 
   <script>
     const STORAGE_KEY = "gemini_explainer_api_key";
     let selectedFile = null;
-    let isRecording = false;
-    let lastPreviewSlide = { slide: { title: "Explainer Ready", body: "Ratio ও Quality বেছে নিয়ে Record Explainer Video চাপুন।" }, index: 1, total: 1 };
+    let isBuilding = false;
+    let lastPreviewSlide = { slide: { title: "Ready to Export", body: "Ratio, Quality ও দৈর্ঘ্য (সর্বোচ্চ ৬০ মিনিট) ঠিক করে বাটনে চাপুন।" }, index: 1, total: 1 };
 
     window.addEventListener("DOMContentLoaded", () => {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -182,13 +177,24 @@
       applyCanvasSettings();
     });
 
+    function clampMinutes() {
+      const el = document.getElementById("totalMinutes");
+      let val = Number(el.value);
+      if (isNaN(val) || val <= 0) val = 1;
+      if (val > 60) {
+        val = 60;
+        el.value = 60;
+        setStatus("সর্বোচ্চ দৈর্ঘ্য ১ ঘণ্টা (৬০ মিনিট) নির্ধারিত করা হয়েছে।");
+      }
+    }
+
     function getResolutionConfig() {
       const ratio = document.getElementById("ratioSelect").value;
       const quality = document.getElementById("qualitySelect").value;
 
-      const scale = quality === "high" ? 1 : quality === "low" ? 0.55 : 0.75;
-      const bitrate = quality === "high" ? 4500000 : quality === "low" ? 1000000 : 2200000;
-      const fps = quality === "high" ? 30 : quality === "low" ? 15 : 24;
+      const scale = quality === "high" ? 1 : quality === "low" ? 0.5 : 0.75;
+      const bitrate = quality === "high" ? 4000000 : quality === "low" ? 800000 : 1800000;
+      const fps = quality === "high" ? 25 : quality === "low" ? 12 : 20;
 
       let baseW = 1280, baseH = 720;
       if (ratio === "9:16") {
@@ -218,7 +224,7 @@
       const val = document.getElementById("apiKeyInput").value.trim();
       if (!val) return setStatus("আগে একটি API Key লিখুন।");
       localStorage.setItem(STORAGE_KEY, val);
-      setStatus("API Key লোকাল স্টোরেজে সেভ হয়েছে।");
+      setStatus("API Key সেভ হয়েছে।");
     }
 
     function clearApiKey() {
@@ -236,20 +242,31 @@
     }
 
     function handleVideoSelect(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      selectedFile = file;
-      const vid = document.getElementById("videoPreview");
-      vid.src = URL.createObjectURL(file);
-      vid.style.display = "block";
-      setStatus(`সিলেক্ট হয়েছে: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`);
+      try {
+        const input = e.target;
+        const file = input && input.files && input.files[0];
+        if (!file) {
+          return setStatus("কোনো ভিডিও ফাইল সিলেক্ট হয়নি, আবার চেষ্টা করুন।");
+        }
+        selectedFile = file;
+        const vid = document.getElementById("videoPreview");
+        if (vid.src && vid.src.startsWith("blob:")) {
+          URL.revokeObjectURL(vid.src);
+        }
+        vid.src = URL.createObjectURL(file);
+        vid.style.display = "block";
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        setStatus(`ভিডিও যুক্ত হয়েছে: ${file.name} (${sizeMb} MB)`);
+      } catch (err) {
+        setStatus("ভিডিও লোড করতে সমস্যা হয়েছে: " + err.message);
+      }
     }
 
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result.split(",")[1]);
-        reader.onerror = reject;
+        reader.onerror = () => reject(new Error("ফাইল পড়তে সমস্যা হয়েছে।"));
         reader.readAsDataURL(file);
       });
     }
@@ -285,11 +302,11 @@
 
     async function generateExplainer() {
       const apiKey = document.getElementById("apiKeyInput").value.trim() || localStorage.getItem(STORAGE_KEY);
-      if (!apiKey) return setStatus("দয়া করে আগে Gemini API Key দিন ও Save করুন।");
-      if (!selectedFile) return setStatus("দয়া করে একটি ছোট ভিডিও সিলেক্ট করুন।");
+      if (!apiKey) return setStatus("আগে Gemini API Key দিন ও Save করুন।");
+      if (!selectedFile) return setStatus("আগে একটি ভিডিও সিলেক্ট করুন।");
 
       if (selectedFile.size > 20 * 1024 * 1024) {
-        return setStatus("প্রোটোটাইপে শুরুতে ২০ MB-এর নিচে ছোট ভিডিও ব্যবহার করুন।");
+        return setStatus("স্ক্রিপ্ট তৈরির জন্য ২০ MB-এর নিচে ছোট ভিডিও দিন অথবা নিচের স্ক্রিপ্ট বক্সে নিজে লিখুন।");
       }
 
       const lang = document.getElementById("langSelect").value;
@@ -309,11 +326,10 @@
 নিয়মাবলি:
 - আউটপুট ভাষা: ${lang}
 - ব্যাখ্যার ধরন: ${style}
-- কঠিন টেকনিক্যাল শব্দ এড়িয়ে চলো; এলে সহজ উদাহরণ দিয়ে বুঝিয়ে দাও।
 - নিচের ফরম্যাটে উত্তর দাও:
 
 ### Hook
-(১-২ লাইনে ভিডিওটি কেন গুরুত্বপূর্ণ বা কী নিয়ে)
+(১-২ লাইনে মূল বিষয়)
 
 ### Key Points
 - **পয়েন্ট ১:** ...
@@ -337,7 +353,7 @@
 
         for (const modelName of candidateModels) {
           try {
-            setStatus(`${modelName} দিয়ে ভিডিও বিশ্লেষণ করা হচ্ছে...`);
+            setStatus(`${modelName} দিয়ে স্ক্রিপ্ট তৈরি হচ্ছে...`);
             data = await callModelWithRetry(apiKey, modelName, payloadBody, 2);
             break;
           } catch (err) {
@@ -357,7 +373,7 @@
 
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "কোনো স্ক্রিপ্ট পাওয়া যায়নি।";
         document.getElementById("scriptOutput").value = text;
-        setStatus("স্ক্রিপ্ট তৈরি হয়েছে! এখন Speak (TTS) বা Record Explainer Video চাপুন।");
+        setStatus("স্ক্রিপ্ট তৈরি হয়েছে!");
       } catch (err) {
         setStatus("সমস্যা হয়েছে: " + err.message);
       } finally {
@@ -386,7 +402,7 @@
         await navigator.clipboard.writeText(text);
         setStatus("স্ক্রিপ্ট কপি হয়েছে!");
       } catch {
-        setStatus("কপি করা যায়নি, টেক্সট সিলেক্ট করে কপি করুন।");
+        setStatus("কপি করা যায়নি।");
       }
     }
 
@@ -410,7 +426,7 @@
       if (slides.length === 0) {
         slides.push({ title: "Explainer", body: rawText.trim() || "No content" });
       }
-      return slides.slice(0, 8);
+      return slides.slice(0, 12);
     }
 
     function getThemeColors(theme) {
@@ -472,45 +488,47 @@
       wrapText(ctx, slide.body, pad, pad + titleSize * 2.4, w - pad * 2, Math.round(bodySize * 1.4));
     }
 
-    async function playSlidesLoop(slides, secPerSlide) {
+    async function playSlidesForTotalDuration(slides, totalSeconds) {
+      const perSlideMs = Math.max(250, (totalSeconds * 1000) / slides.length);
+      const startTime = Date.now();
+
       for (let i = 0; i < slides.length; i++) {
+        if (!isBuilding) break;
         drawSlide(slides[i], i + 1, slides.length);
-        await sleep(secPerSlide * 1000);
+        const targetEnd = startTime + (i + 1) * perSlideMs;
+        while (Date.now() < targetEnd && isBuilding) {
+          const rem = Math.max(0, Math.ceil((startTime + totalSeconds * 1000 - Date.now()) / 1000));
+          setStatus(`ভিডিও তৈরি হচ্ছে... বাকি সময় প্রায় ${rem} সেকেন্ড`);
+          await sleep(Math.min(1000, targetEnd - Date.now()));
+        }
       }
     }
 
-    async function previewSlidesOnce() {
+    async function buildAndPrepareDownload() {
+      if (isBuilding) return;
+      clampMinutes();
       applyCanvasSettings();
-      const slides = parseScriptToSlides(document.getElementById("scriptOutput").value);
-      const sec = Number(document.getElementById("secPerSlide").value) || 4;
-      setStatus("স্লাইড প্রিভিউ চলছে...");
-      await playSlidesLoop(slides, sec);
-      setStatus("স্লাইড প্রিভিউ শেষ।");
-    }
 
-    async function recordExplainerVideo() {
-      if (isRecording) return;
-      applyCanvasSettings();
       const canvas = document.getElementById("explainerCanvas");
       if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
-        return setStatus("এই ব্রাউজারে সরাসরি Canvas ভিডিও রেকর্ডিং সমর্থিত নয়।");
+        return setStatus("এই ব্রাউজারে ভিডিও ফাইল তৈরি সমর্থিত নয়।");
       }
 
+      const minutes = Math.min(60, Math.max(0.1, Number(document.getElementById("totalMinutes").value) || 1));
+      const totalSeconds = minutes * 60;
       const cfg = getResolutionConfig();
       const slides = parseScriptToSlides(document.getElementById("scriptOutput").value);
-      const sec = Number(document.getElementById("secPerSlide").value) || 4;
-      const recBtn = document.getElementById("recordBtn");
+      const btn = document.getElementById("buildBtn");
 
-      isRecording = true;
-      recBtn.disabled = true;
+      isBuilding = true;
+      btn.disabled = true;
       document.getElementById("downloadBox").style.display = "none";
 
       try {
         const stream = canvas.captureStream(cfg.fps);
-        const options = { videoBitsPerSecond: cfg.bitrate };
         let recorder;
         try {
-          recorder = new MediaRecorder(stream, options);
+          recorder = new MediaRecorder(stream, { videoBitsPerSecond: cfg.bitrate });
         } catch {
           recorder = new MediaRecorder(stream);
         }
@@ -524,10 +542,11 @@
           recorder.onstop = resolve;
         });
 
-        recorder.start();
-        setStatus(`রেকর্ড হচ্ছে (${cfg.ratio} • ${cfg.width}x${cfg.height} • ${document.getElementById("qualitySelect").value})...`);
-        await playSlidesLoop(slides, sec);
-        recorder.stop();
+        recorder.start(1000);
+        await playSlidesForTotalDuration(slides, totalSeconds);
+        if (recorder.state !== "inactive") {
+          recorder.stop();
+        }
         await stoppedPromise;
 
         const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
@@ -536,17 +555,17 @@
         const safeRatio = cfg.ratio.replace(":", "x");
         const qName = document.getElementById("qualitySelect").value;
         dlLink.href = url;
-        dlLink.download = `explainer-${safeRatio}-${qName}.webm`;
+        dlLink.download = `explainer-${minutes}min-${safeRatio}-${qName}.webm`;
 
         const sizeMb = (blob.size / (1024 * 1024)).toFixed(2);
-        document.getElementById("fileMeta").textContent = `ফাইল তৈরি: ${dlLink.download} (${sizeMb} MB)`;
+        document.getElementById("fileMeta").textContent = `তৈরি হয়েছে: ${dlLink.download} (${sizeMb} MB)`;
         document.getElementById("downloadBox").style.display = "block";
-        setStatus("ভিডিও তৈরি সম্পন্ন! Download Video বাটনে চাপুন।");
+        setStatus("ভিডিও ডাউনলোডের জন্য প্রস্তুত! নিচের Download Video বাটনে চাপুন।");
       } catch (err) {
-        setStatus("ভিডিও তৈরিতে সমস্যা হয়েছে: " + err.message);
+        setStatus("সমস্যা হয়েছে: " + err.message);
       } finally {
-        isRecording = false;
-        recBtn.disabled = false;
+        isBuilding = false;
+        btn.disabled = false;
       }
     }
   </script>
