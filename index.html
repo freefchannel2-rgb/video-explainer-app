@@ -1,1 +1,233 @@
 
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video to Explainer MVP</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; line-height: 1.5; }
+    .container { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; }
+    h1 { font-size: 1.25rem; margin: 0 0 4px 0; color: #38bdf8; }
+    .sub { font-size: 0.85rem; color: #94a3b8; margin: 0; }
+    label { display: block; font-size: 0.88rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+    input[type="password"], select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem;
+    }
+    .row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    button {
+      padding: 10px 14px; border-radius: 10px; border: none; font-weight: 600;
+      cursor: pointer; font-size: 0.92rem; background: #0284c7; color: #fff;
+    }
+    button.secondary { background: #334155; color: #f1f5f9; }
+    button.success { background: #059669; color: #fff; width: 100%; padding: 12px; font-size: 1rem; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    video { width: 100%; max-height: 240px; border-radius: 10px; background: #000; margin-top: 10px; display: none; }
+    .status { font-size: 0.88rem; color: #fbbf24; margin-top: 8px; min-height: 20px; }
+    .output { white-space: pre-wrap; background: #0f172a; padding: 14px; border-radius: 10px; border: 1px solid #334155; font-size: 0.95rem; }
+    .hint { font-size: 0.78rem; color: #94a3b8; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Video to Explainer (MVP)</h1>
+      <p class="sub">ছোট ভিডিও সিলেক্ট করে সহজ এক্সপ্লেইন স্ক্রিপ্ট ও ভয়েস তৈরি করুন</p>
+    </div>
+
+    <div class="card">
+      <label for="apiKeyInput">Gemini API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="আপনার নতুন API Key এখানে দিন..." />
+      <div class="row">
+        <button onclick="saveApiKey()">Save Key</button>
+        <button class="secondary" onclick="clearApiKey()">Clear</button>
+      </div>
+      <div class="hint">Key শুধু আপনার ফোনের ব্রাউজারে সেভ থাকবে। কারও সাথে শেয়ার করবেন না।</div>
+
+      <div class="row">
+        <div style="flex:1; min-width: 140px;">
+          <label for="langSelect">ভাষা</label>
+          <select id="langSelect">
+            <option value="বাংলা">বাংলা</option>
+            <option value="English">English</option>
+          </select>
+        </div>
+        <div style="flex:1; min-width: 140px;">
+          <label for="styleSelect">ব্যাখ্যার ধরন</label>
+          <select id="styleSelect">
+            <option value="সহজ ব্যাখ্যা">সহজ ব্যাখ্যা</option>
+            <option value="সংক্ষিপ্ত পয়েন্ট">সংক্ষিপ্ত পয়েন্ট</option>
+            <option value="বিস্তারিত">বিস্তারিত</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="videoInput">ভিডিও সিলেক্ট করুন (শুরুতে ৩০–৯০ সেকেন্ডের ছোট ভিডিও দিন)</label>
+      <input type="file" id="videoInput" accept="video/*" onchange="handleVideoSelect(event)" />
+      <video id="videoPreview" controls></video>
+
+      <div class="row">
+        <button class="success" id="genBtn" onclick="generateExplainer()">Generate Explainer</button>
+      </div>
+      <div class="status" id="statusText"></div>
+    </div>
+
+    <div class="card">
+      <label>Explainer Script</label>
+      <div class="output" id="scriptOutput">এখানে তৈরি হওয়া এক্সপ্লেইন স্ক্রিপ্ট দেখা যাবে...</div>
+      <div class="row">
+        <button onclick="speakScript()">Speak (TTS)</button>
+        <button class="secondary" onclick="stopSpeak()">Stop</button>
+        <button class="secondary" onclick="copyScript()">Copy Script</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "gemini_explainer_api_key";
+    let selectedFile = null;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) document.getElementById("apiKeyInput").value = saved;
+    });
+
+    function saveApiKey() {
+      const val = document.getElementById("apiKeyInput").value.trim();
+      if (!val) return setStatus("আগে একটি API Key লিখুন।");
+      localStorage.setItem(STORAGE_KEY, val);
+      setStatus("API Key লোকাল স্টোরেজে সেভ হয়েছে।");
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById("apiKeyInput").value = "";
+      setStatus("API Key মুছে ফেলা হয়েছে।");
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusText").textContent = msg;
+    }
+
+    function handleVideoSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      const vid = document.getElementById("videoPreview");
+      vid.src = URL.createObjectURL(file);
+      vid.style.display = "block";
+      setStatus(`সিলেক্ট হয়েছে: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`);
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = reader.result.split(",")[1];
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function generateExplainer() {
+      const apiKey = document.getElementById("apiKeyInput").value.trim() || localStorage.getItem(STORAGE_KEY);
+      if (!apiKey) return setStatus("দয়া করে আগে Gemini API Key দিন ও Save করুন।");
+      if (!selectedFile) return setStatus("দয়া করে একটি ছোট ভিডিও সিলেক্ট করুন।");
+
+      if (selectedFile.size > 18 * 1024 * 1024) {
+        return setStatus("প্রোটোটাইপে শুরুতে ১৮ MB-এর নিচে ছোট ভিডিও (৩০–৯০ সেকেন্ড) ব্যবহার করুন।");
+      }
+
+      const lang = document.getElementById("langSelect").value;
+      const style = document.getElementById("styleSelect").value;
+      const btn = document.getElementById("genBtn");
+      btn.disabled = true;
+
+      try {
+        setStatus("ভিডিও প্রস্তুত করা হচ্ছে...");
+        const base64Data = await fileToBase64(selectedFile);
+        const mimeType = selectedFile.type || "video/mp4";
+
+        const prompt = `তুমি একজন দক্ষ শিক্ষক ও কনটেন্ট এক্সপ্লেনার। দেওয়া ভিডিওটির অডিও ও ভিজ্যুয়াল কনটেন্ট বিশ্লেষণ করে সহজ, সাবলীল এবং আকর্ষণীয় ব্যাখ্যা তৈরি করো।
+নিয়মাবলি:
+- আউটপুট ভাষা: ${lang}
+- ব্যাখ্যার ধরন: ${style}
+- কঠিন টেকনিক্যাল শব্দ এড়িয়ে চলো; এলে সহজ উদাহরণ দিয়ে বুঝিয়ে দাও।
+- নিচের ফরম্যাটে উত্তর দাও:
+
+### Hook
+(১-২ লাইনে ভিডিওটি কেন গুরুত্বপূর্ণ বা কী নিয়ে)
+
+### Key Points
+- **পয়েন্ট ১:** ...
+- **পয়েন্ট ২:** ...
+- **পয়েন্ট ৩:** ...
+
+### Summary
+(২-৩ লাইনে মূল বার্তা)`;
+
+        setStatus("Gemini API দিয়ে ভিডিও বিশ্লেষণ ও স্ক্রিপ্ট তৈরি হচ্ছে...");
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { inlineData: { mimeType, data: base64Data } },
+                { text: prompt }
+              ]
+            }]
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || "API রিকোয়েস্ট ব্যর্থ হয়েছে।");
+        }
+
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "কোনো স্ক্রিপ্ট পাওয়া যায়নি।";
+        document.getElementById("scriptOutput").textContent = text;
+        setStatus("সম্পন্ন! এখন Speak (TTS) চাপুন বা স্ক্রিপ্ট কপি করুন।");
+      } catch (err) {
+        setStatus("সমস্যা হয়েছে: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function speakScript() {
+      const text = document.getElementById("scriptOutput").textContent.trim();
+      if (!text || text.includes("এখানে তৈরি হওয়া")) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const lang = document.getElementById("langSelect").value;
+      utter.lang = lang === "বাংলা" ? "bn-BD" : "en-US";
+      window.speechSynthesis.speak(utter);
+    }
+
+    function stopSpeak() {
+      window.speechSynthesis.cancel();
+    }
+
+    async function copyScript() {
+      const text = document.getElementById("scriptOutput").textContent.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus("স্ক্রিপ্ট কপি হয়েছে!");
+      } catch {
+        setStatus("কপি করা যায়নি, টেক্সট সিলেক্ট করে কপি করুন।");
+      }
+    }
+  </script>
+</body>
+</html>
