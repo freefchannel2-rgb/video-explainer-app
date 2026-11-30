@@ -16,7 +16,7 @@
       width: 100%; padding: 10px 12px; border-radius: 10px;
       border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem;
     }
-    textarea { min-height: 150px; resize: vertical; }
+    textarea { min-height: 140px; resize: vertical; }
     .row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
     button {
       padding: 10px 14px; border-radius: 10px; border: none; font-weight: 600;
@@ -27,16 +27,17 @@
     button.purple { background: #7c3aed; color: #fff; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     video, canvas {
-      width: 100%; max-height: 300px; border-radius: 10px;
+      width: 100%; max-height: 360px; border-radius: 10px;
       background: #020617; margin-top: 10px; border: 1px solid #334155;
+      object-fit: contain;
     }
     video.source-vid { display: none; max-height: 220px; }
     .status { font-size: 0.88rem; color: #fbbf24; margin-top: 8px; min-height: 20px; }
     .hint { font-size: 0.78rem; color: #94a3b8; margin-top: 6px; }
-    .download-box { margin-top: 10px; display: none; }
+    .download-box { margin-top: 12px; display: none; }
     .download-link {
-      display: inline-block; padding: 10px 14px; border-radius: 10px;
-      background: #16a34a; color: #fff; text-decoration: none; font-weight: 600;
+      display: inline-block; padding: 11px 16px; border-radius: 10px;
+      background: #16a34a; color: #fff; text-decoration: none; font-weight: 700;
     }
   </style>
 </head>
@@ -115,19 +116,38 @@
     </div>
 
     <div class="card">
-      <label>Explainer Video Maker (Canvas → .webm)</label>
+      <label>Explainer Video Maker (Ratio, Quality & Download)</label>
       <div class="row" style="margin-top: 0;">
-        <div style="flex:1; min-width: 150px;">
-          <label for="secPerSlide">প্রতি স্লাইডের সময় (সেকেন্ড)</label>
+        <div style="flex:1; min-width: 140px;">
+          <label for="ratioSelect">Video Ratio</label>
+          <select id="ratioSelect" onchange="applyCanvasSettings()">
+            <option value="16:9" selected>16:9 (Landscape)</option>
+            <option value="9:16">9:16 (Shorts / Reels)</option>
+            <option value="1:1">1:1 (Square)</option>
+          </select>
+        </div>
+        <div style="flex:1; min-width: 140px;">
+          <label for="qualitySelect">Quality</label>
+          <select id="qualitySelect" onchange="applyCanvasSettings()">
+            <option value="high">High (HD)</option>
+            <option value="medium" selected>Medium (Balanced)</option>
+            <option value="low">Low (Small Size)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1; min-width: 140px;">
+          <label for="secPerSlide">প্রতি স্লাইডের সময়</label>
           <select id="secPerSlide">
             <option value="3">৩ সেকেন্ড</option>
             <option value="4" selected>৪ সেকেন্ড</option>
             <option value="5">৫ সেকেন্ড</option>
           </select>
         </div>
-        <div style="flex:1; min-width: 150px;">
+        <div style="flex:1; min-width: 140px;">
           <label for="themeSelect">স্লাইড থিম</label>
-          <select id="themeSelect">
+          <select id="themeSelect" onchange="applyCanvasSettings()">
             <option value="ocean">Ocean Dark</option>
             <option value="emerald">Emerald Focus</option>
             <option value="sunset">Warm Sunset</option>
@@ -135,7 +155,7 @@
         </div>
       </div>
 
-      <canvas id="explainerCanvas" width="720" height="405"></canvas>
+      <canvas id="explainerCanvas" width="1280" height="720"></canvas>
 
       <div class="row">
         <button class="purple" id="recordBtn" onclick="recordExplainerVideo()">Record Explainer Video</button>
@@ -143,9 +163,10 @@
       </div>
 
       <div class="download-box" id="downloadBox">
-        <a class="download-link" id="downloadLink" download="explainer-video.webm">Download Explainer Video (.webm)</a>
+        <a class="download-link" id="downloadLink" download="explainer-video.webm">Download Video (.webm)</a>
+        <div class="hint" id="fileMeta"></div>
       </div>
-      <div class="hint">দ্রষ্টব্য: মোবাইল ব্রাউজারে অডিও ও ভিডিও একসাথে ফাইলে রেকর্ড করার বিষয়টি ডিভাইস/ব্রাউজারভেদে ভিন্ন হতে পারে; তাই ভিডিও বানানোর সময় Speak (TTS) আলাদাভাবে চালিয়ে স্ক্রিন-রেকর্ডার ব্যবহার করলে ভয়েসসহ ভিডিও পাওয়া সবচেয়ে নিশ্চিত হয়।</div>
+      <div class="hint">দ্রষ্টব্য: WebView/Acode-এ সরাসরি ডাউনলোড না হলে Download বাটনটি চেপে ধরে "Download link" সিলেক্ট করুন অথবা Chrome-এ ফাইলটি খুলুন।</div>
     </div>
   </div>
 
@@ -153,12 +174,45 @@
     const STORAGE_KEY = "gemini_explainer_api_key";
     let selectedFile = null;
     let isRecording = false;
+    let lastPreviewSlide = { slide: { title: "Explainer Ready", body: "Ratio ও Quality বেছে নিয়ে Record Explainer Video চাপুন।" }, index: 1, total: 1 };
 
     window.addEventListener("DOMContentLoaded", () => {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) document.getElementById("apiKeyInput").value = saved;
-      drawSlide({ title: "Explainer Ready", body: "স্ক্রিপ্ট তৈরি হলে বা লিখে নিচে Record Explainer Video চাপুন।" }, 1, 1);
+      applyCanvasSettings();
     });
+
+    function getResolutionConfig() {
+      const ratio = document.getElementById("ratioSelect").value;
+      const quality = document.getElementById("qualitySelect").value;
+
+      const scale = quality === "high" ? 1 : quality === "low" ? 0.55 : 0.75;
+      const bitrate = quality === "high" ? 4500000 : quality === "low" ? 1000000 : 2200000;
+      const fps = quality === "high" ? 30 : quality === "low" ? 15 : 24;
+
+      let baseW = 1280, baseH = 720;
+      if (ratio === "9:16") {
+        baseW = 720; baseH = 1280;
+      } else if (ratio === "1:1") {
+        baseW = 1080; baseH = 1080;
+      }
+
+      return {
+        width: Math.round(baseW * scale),
+        height: Math.round(baseH * scale),
+        bitrate,
+        fps,
+        ratio
+      };
+    }
+
+    function applyCanvasSettings() {
+      const canvas = document.getElementById("explainerCanvas");
+      const cfg = getResolutionConfig();
+      canvas.width = cfg.width;
+      canvas.height = cfg.height;
+      drawSlide(lastPreviewSlide.slide, lastPreviewSlide.index, lastPreviewSlide.total);
+    }
 
     function saveApiKey() {
       const val = document.getElementById("apiKeyInput").value.trim();
@@ -388,27 +442,34 @@
     }
 
     function drawSlide(slide, index, total) {
+      lastPreviewSlide = { slide, index, total };
       const canvas = document.getElementById("explainerCanvas");
       const ctx = canvas.getContext("2d");
       const theme = getThemeColors(document.getElementById("themeSelect").value);
+      const w = canvas.width;
+      const h = canvas.height;
+      const pad = Math.max(24, Math.round(Math.min(w, h) * 0.05));
 
-      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      const grad = ctx.createLinearGradient(0, 0, w, h);
       grad.addColorStop(0, theme.bg1);
       grad.addColorStop(1, theme.bg2);
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, w, h);
 
       ctx.strokeStyle = theme.accent;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+      ctx.lineWidth = Math.max(2, Math.round(Math.min(w, h) * 0.004));
+      ctx.strokeRect(pad / 2, pad / 2, w - pad, h - pad);
+
+      const titleSize = Math.max(18, Math.round(Math.min(w, h) * 0.036));
+      const bodySize = Math.max(20, Math.round(Math.min(w, h) * 0.044));
 
       ctx.fillStyle = theme.accent;
-      ctx.font = "bold 24px system-ui, sans-serif";
-      ctx.fillText(`${slide.title} (${index}/${total})`, 52, 76);
+      ctx.font = `bold ${titleSize}px system-ui, sans-serif`;
+      ctx.fillText(`${slide.title} (${index}/${total})`, pad, pad + titleSize);
 
       ctx.fillStyle = theme.text;
-      ctx.font = "600 30px system-ui, sans-serif";
-      wrapText(ctx, slide.body, 52, 145, canvas.width - 104, 44);
+      ctx.font = `600 ${bodySize}px system-ui, sans-serif`;
+      wrapText(ctx, slide.body, pad, pad + titleSize * 2.4, w - pad * 2, Math.round(bodySize * 1.4));
     }
 
     async function playSlidesLoop(slides, secPerSlide) {
@@ -419,6 +480,7 @@
     }
 
     async function previewSlidesOnce() {
+      applyCanvasSettings();
       const slides = parseScriptToSlides(document.getElementById("scriptOutput").value);
       const sec = Number(document.getElementById("secPerSlide").value) || 4;
       setStatus("স্লাইড প্রিভিউ চলছে...");
@@ -428,11 +490,13 @@
 
     async function recordExplainerVideo() {
       if (isRecording) return;
+      applyCanvasSettings();
       const canvas = document.getElementById("explainerCanvas");
       if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
         return setStatus("এই ব্রাউজারে সরাসরি Canvas ভিডিও রেকর্ডিং সমর্থিত নয়।");
       }
 
+      const cfg = getResolutionConfig();
       const slides = parseScriptToSlides(document.getElementById("scriptOutput").value);
       const sec = Number(document.getElementById("secPerSlide").value) || 4;
       const recBtn = document.getElementById("recordBtn");
@@ -442,10 +506,16 @@
       document.getElementById("downloadBox").style.display = "none";
 
       try {
-        const stream = canvas.captureStream(25);
-        const recorder = new MediaRecorder(stream);
-        const chunks = [];
+        const stream = canvas.captureStream(cfg.fps);
+        const options = { videoBitsPerSecond: cfg.bitrate };
+        let recorder;
+        try {
+          recorder = new MediaRecorder(stream, options);
+        } catch {
+          recorder = new MediaRecorder(stream);
+        }
 
+        const chunks = [];
         recorder.ondataavailable = (e) => {
           if (e.data && e.data.size > 0) chunks.push(e.data);
         };
@@ -455,7 +525,7 @@
         });
 
         recorder.start();
-        setStatus(`ভিডিও রেকর্ড হচ্ছে (${slides.length} স্লাইড)...`);
+        setStatus(`রেকর্ড হচ্ছে (${cfg.ratio} • ${cfg.width}x${cfg.height} • ${document.getElementById("qualitySelect").value})...`);
         await playSlidesLoop(slides, sec);
         recorder.stop();
         await stoppedPromise;
@@ -463,10 +533,15 @@
         const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
         const url = URL.createObjectURL(blob);
         const dlLink = document.getElementById("downloadLink");
+        const safeRatio = cfg.ratio.replace(":", "x");
+        const qName = document.getElementById("qualitySelect").value;
         dlLink.href = url;
-        dlLink.download = "explainer-video.webm";
+        dlLink.download = `explainer-${safeRatio}-${qName}.webm`;
+
+        const sizeMb = (blob.size / (1024 * 1024)).toFixed(2);
+        document.getElementById("fileMeta").textContent = `ফাইল তৈরি: ${dlLink.download} (${sizeMb} MB)`;
         document.getElementById("downloadBox").style.display = "block";
-        setStatus("ভিডিও তৈরি সম্পন্ন! নিচের Download বাটনে চাপুন।");
+        setStatus("ভিডিও তৈরি সম্পন্ন! Download Video বাটনে চাপুন।");
       } catch (err) {
         setStatus("ভিডিও তৈরিতে সমস্যা হয়েছে: " + err.message);
       } finally {
