@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Video to Explainer MVP</title>
+  <title>Video to Explainer MVP + Video Maker</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; line-height: 1.5; }
-    .container { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .container { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; }
     h1 { font-size: 1.25rem; margin: 0 0 4px 0; color: #38bdf8; }
     .sub { font-size: 0.85rem; color: #94a3b8; margin: 0; }
     label { display: block; font-size: 0.88rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
-    input[type="password"], select {
+    input[type="password"], select, textarea {
       width: 100%; padding: 10px 12px; border-radius: 10px;
       border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem;
     }
+    textarea { min-height: 150px; resize: vertical; }
     .row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
     button {
       padding: 10px 14px; border-radius: 10px; border: none; font-weight: 600;
@@ -23,23 +24,32 @@
     }
     button.secondary { background: #334155; color: #f1f5f9; }
     button.success { background: #059669; color: #fff; width: 100%; padding: 12px; font-size: 1rem; }
+    button.purple { background: #7c3aed; color: #fff; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    video { width: 100%; max-height: 240px; border-radius: 10px; background: #000; margin-top: 10px; display: none; }
+    video, canvas {
+      width: 100%; max-height: 300px; border-radius: 10px;
+      background: #020617; margin-top: 10px; border: 1px solid #334155;
+    }
+    video.source-vid { display: none; max-height: 220px; }
     .status { font-size: 0.88rem; color: #fbbf24; margin-top: 8px; min-height: 20px; }
-    .output { white-space: pre-wrap; background: #0f172a; padding: 14px; border-radius: 10px; border: 1px solid #334155; font-size: 0.95rem; }
     .hint { font-size: 0.78rem; color: #94a3b8; margin-top: 6px; }
+    .download-box { margin-top: 10px; display: none; }
+    .download-link {
+      display: inline-block; padding: 10px 14px; border-radius: 10px;
+      background: #16a34a; color: #fff; text-decoration: none; font-weight: 600;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="card">
       <h1>Video to Explainer (MVP)</h1>
-      <p class="sub">ছোট ভিডিও সিলেক্ট করে সহজ এক্সপ্লেইন স্ক্রিপ্ট ও ভয়েস তৈরি করুন</p>
+      <p class="sub">ছোট ভিডিও থেকে স্ক্রিপ্ট, TTS ভয়েস এবং এক্সপ্লেইন ভিডিও ফাইল তৈরি করুন</p>
     </div>
 
     <div class="card">
       <label for="apiKeyInput">Gemini API Key</label>
-      <input type="password" id="apiKeyInput" placeholder="আপনার নতুন API Key এখানে দিন..." />
+      <input type="password" id="apiKeyInput" placeholder="আপনার API Key এখানে দিন..." />
       <div class="row">
         <button onclick="saveApiKey()">Save Key</button>
         <button class="secondary" onclick="clearApiKey()">Clear</button>
@@ -62,11 +72,8 @@
             <option value="বিস্তারিত">বিস্তারিত</option>
           </select>
         </div>
-      </div>
-
-      <div class="row">
-        <div style="flex:1; min-width: 180px;">
-          <label for="modelSelect">মডেল (ব্যস্ত থাকলে অটো-সুইচ হবে)</label>
+        <div style="flex:1; min-width: 150px;">
+          <label for="modelSelect">মডেল</label>
           <select id="modelSelect">
             <option value="gemini-3.8-flash">gemini-3.8-flash</option>
             <option value="gemini-3.5-flash">gemini-3.5-flash</option>
@@ -79,32 +86,78 @@
     <div class="card">
       <label for="videoInput">ভিডিও সিলেক্ট করুন (শুরুতে ৩০–৯০ সেকেন্ডের ছোট ভিডিও দিন)</label>
       <input type="file" id="videoInput" accept="video/*" onchange="handleVideoSelect(event)" />
-      <video id="videoPreview" controls></video>
+      <video id="videoPreview" class="source-vid" controls></video>
 
       <div class="row">
-        <button class="success" id="genBtn" onclick="generateExplainer()">Generate Explainer</button>
+        <button class="success" id="genBtn" onclick="generateExplainer()">Generate Explainer Script</button>
       </div>
       <div class="status" id="statusText"></div>
     </div>
 
     <div class="card">
-      <label>Explainer Script</label>
-      <div class="output" id="scriptOutput">এখানে তৈরি হওয়া এক্সপ্লেইন স্ক্রিপ্ট দেখা যাবে...</div>
+      <label for="scriptOutput">Explainer Script (এডিটও করতে পারবেন)</label>
+      <textarea id="scriptOutput">### Hook
+এই ছোট ভিডিওটির মূল বিষয় সহজ ভাষায় তুলে ধরা হলো।
+
+### Key Points
+- **পয়েন্ট ১:** মূল ধারণাটি সহজে বোঝার মতো করে সাজানো হয়েছে।
+- **পয়েন্ট ২:** বাস্তব উদাহরণের মাধ্যমে বিষয়টি পরিষ্কার করা হয়েছে।
+- **পয়েন্ট ৩:** দ্রুত মনে রাখার জন্য সংক্ষিপ্ত সারসংক্ষেপ দেওয়া হয়েছে।
+
+### Summary
+সব মিলিয়ে ভিডিওটি থেকে আমরা সহজ ও কার্যকর শিক্ষা পাই।</textarea>
+
       <div class="row">
         <button onclick="speakScript()">Speak (TTS)</button>
-        <button class="secondary" onclick="stopSpeak()">Stop</button>
+        <button class="secondary" onclick="stopSpeak()">Stop TTS</button>
         <button class="secondary" onclick="copyScript()">Copy Script</button>
       </div>
+    </div>
+
+    <div class="card">
+      <label>Explainer Video Maker (Canvas → .webm)</label>
+      <div class="row" style="margin-top: 0;">
+        <div style="flex:1; min-width: 150px;">
+          <label for="secPerSlide">প্রতি স্লাইডের সময় (সেকেন্ড)</label>
+          <select id="secPerSlide">
+            <option value="3">৩ সেকেন্ড</option>
+            <option value="4" selected>৪ সেকেন্ড</option>
+            <option value="5">৫ সেকেন্ড</option>
+          </select>
+        </div>
+        <div style="flex:1; min-width: 150px;">
+          <label for="themeSelect">স্লাইড থিম</label>
+          <select id="themeSelect">
+            <option value="ocean">Ocean Dark</option>
+            <option value="emerald">Emerald Focus</option>
+            <option value="sunset">Warm Sunset</option>
+          </select>
+        </div>
+      </div>
+
+      <canvas id="explainerCanvas" width="720" height="405"></canvas>
+
+      <div class="row">
+        <button class="purple" id="recordBtn" onclick="recordExplainerVideo()">Record Explainer Video</button>
+        <button class="secondary" onclick="previewSlidesOnce()">Preview Slides</button>
+      </div>
+
+      <div class="download-box" id="downloadBox">
+        <a class="download-link" id="downloadLink" download="explainer-video.webm">Download Explainer Video (.webm)</a>
+      </div>
+      <div class="hint">দ্রষ্টব্য: মোবাইল ব্রাউজারে অডিও ও ভিডিও একসাথে ফাইলে রেকর্ড করার বিষয়টি ডিভাইস/ব্রাউজারভেদে ভিন্ন হতে পারে; তাই ভিডিও বানানোর সময় Speak (TTS) আলাদাভাবে চালিয়ে স্ক্রিন-রেকর্ডার ব্যবহার করলে ভয়েসসহ ভিডিও পাওয়া সবচেয়ে নিশ্চিত হয়।</div>
     </div>
   </div>
 
   <script>
     const STORAGE_KEY = "gemini_explainer_api_key";
     let selectedFile = null;
+    let isRecording = false;
 
     window.addEventListener("DOMContentLoaded", () => {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) document.getElementById("apiKeyInput").value = saved;
+      drawSlide({ title: "Explainer Ready", body: "স্ক্রিপ্ট তৈরি হলে বা লিখে নিচে Record Explainer Video চাপুন।" }, 1, 1);
     });
 
     function saveApiKey() {
@@ -141,10 +194,7 @@
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => {
-          const base64 = reader.result.split(",")[1];
-          resolve(base64);
-        };
+        reader.onload = () => resolve(reader.result.split(",")[1]);
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
@@ -161,9 +211,7 @@
         });
         const data = await res.json();
 
-        if (res.ok) {
-          return data;
-        }
+        if (res.ok) return data;
 
         const errMsg = data.error?.message || "API রিকোয়েস্ট ব্যর্থ হয়েছে।";
         const isHighDemand = res.status === 503 || /high demand|overloaded|unavailable/i.test(errMsg);
@@ -254,8 +302,8 @@
         }
 
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "কোনো স্ক্রিপ্ট পাওয়া যায়নি।";
-        document.getElementById("scriptOutput").textContent = text;
-        setStatus("সম্পন্ন! এখন Speak (TTS) চাপুন বা স্ক্রিপ্ট কপি করুন।");
+        document.getElementById("scriptOutput").value = text;
+        setStatus("স্ক্রিপ্ট তৈরি হয়েছে! এখন Speak (TTS) বা Record Explainer Video চাপুন।");
       } catch (err) {
         setStatus("সমস্যা হয়েছে: " + err.message);
       } finally {
@@ -264,8 +312,8 @@
     }
 
     function speakScript() {
-      const text = document.getElementById("scriptOutput").textContent.trim();
-      if (!text || text.includes("এখানে তৈরি হওয়া")) return;
+      const text = document.getElementById("scriptOutput").value.replace(/[#*`]/g, "").trim();
+      if (!text) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       const lang = document.getElementById("langSelect").value;
@@ -278,13 +326,152 @@
     }
 
     async function copyScript() {
-      const text = document.getElementById("scriptOutput").textContent.trim();
+      const text = document.getElementById("scriptOutput").value.trim();
       if (!text) return;
       try {
         await navigator.clipboard.writeText(text);
         setStatus("স্ক্রিপ্ট কপি হয়েছে!");
       } catch {
         setStatus("কপি করা যায়নি, টেক্সট সিলেক্ট করে কপি করুন।");
+      }
+    }
+
+    function parseScriptToSlides(rawText) {
+      const lines = rawText
+        .split("\n")
+        .map(l => l.replace(/^[-*]\s*/, "").replace(/\*\*/g, "").trim())
+        .filter(Boolean);
+
+      const slides = [];
+      let currentTitle = "Explainer Slide";
+
+      for (const line of lines) {
+        if (line.startsWith("###")) {
+          currentTitle = line.replace(/^###\s*/, "").trim() || "Explainer";
+        } else {
+          slides.push({ title: currentTitle, body: line });
+        }
+      }
+
+      if (slides.length === 0) {
+        slides.push({ title: "Explainer", body: rawText.trim() || "No content" });
+      }
+      return slides.slice(0, 8);
+    }
+
+    function getThemeColors(theme) {
+      if (theme === "emerald") {
+        return { bg1: "#064e3b", bg2: "#022c22", accent: "#34d399", text: "#ecfdf5" };
+      }
+      if (theme === "sunset") {
+        return { bg1: "#7c2d12", bg2: "#271009", accent: "#fbbf24", text: "#fff7ed" };
+      }
+      return { bg1: "#1e3a8a", bg2: "#090d16", accent: "#38bdf8", text: "#f8fafc" };
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(" ");
+      let line = "";
+      let currY = y;
+
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + " ";
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, currY);
+          line = words[i] + " ";
+          currY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, currY);
+    }
+
+    function drawSlide(slide, index, total) {
+      const canvas = document.getElementById("explainerCanvas");
+      const ctx = canvas.getContext("2d");
+      const theme = getThemeColors(document.getElementById("themeSelect").value);
+
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, theme.bg1);
+      grad.addColorStop(1, theme.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+
+      ctx.fillStyle = theme.accent;
+      ctx.font = "bold 24px system-ui, sans-serif";
+      ctx.fillText(`${slide.title} (${index}/${total})`, 52, 76);
+
+      ctx.fillStyle = theme.text;
+      ctx.font = "600 30px system-ui, sans-serif";
+      wrapText(ctx, slide.body, 52, 145, canvas.width - 104, 44);
+    }
+
+    async function playSlidesLoop(slides, secPerSlide) {
+      for (let i = 0; i < slides.length; i++) {
+        drawSlide(slides[i], i + 1, slides.length);
+        await sleep(secPerSlide * 1000);
+      }
+    }
+
+    async function previewSlidesOnce() {
+      const slides = parseScriptToSlides(document.getElementById("scriptOutput").value);
+      const sec = Number(document.getElementById("secPerSlide").value) || 4;
+      setStatus("স্লাইড প্রিভিউ চলছে...");
+      await playSlidesLoop(slides, sec);
+      setStatus("স্লাইড প্রিভিউ শেষ।");
+    }
+
+    async function recordExplainerVideo() {
+      if (isRecording) return;
+      const canvas = document.getElementById("explainerCanvas");
+      if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+        return setStatus("এই ব্রাউজারে সরাসরি Canvas ভিডিও রেকর্ডিং সমর্থিত নয়।");
+      }
+
+      const slides = parseScriptToSlides(document.getElementById("scriptOutput").value);
+      const sec = Number(document.getElementById("secPerSlide").value) || 4;
+      const recBtn = document.getElementById("recordBtn");
+
+      isRecording = true;
+      recBtn.disabled = true;
+      document.getElementById("downloadBox").style.display = "none";
+
+      try {
+        const stream = canvas.captureStream(25);
+        const recorder = new MediaRecorder(stream);
+        const chunks = [];
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        const stoppedPromise = new Promise((resolve) => {
+          recorder.onstop = resolve;
+        });
+
+        recorder.start();
+        setStatus(`ভিডিও রেকর্ড হচ্ছে (${slides.length} স্লাইড)...`);
+        await playSlidesLoop(slides, sec);
+        recorder.stop();
+        await stoppedPromise;
+
+        const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const dlLink = document.getElementById("downloadLink");
+        dlLink.href = url;
+        dlLink.download = "explainer-video.webm";
+        document.getElementById("downloadBox").style.display = "block";
+        setStatus("ভিডিও তৈরি সম্পন্ন! নিচের Download বাটনে চাপুন।");
+      } catch (err) {
+        setStatus("ভিডিও তৈরিতে সমস্যা হয়েছে: " + err.message);
+      } finally {
+        isRecording = false;
+        recBtn.disabled = false;
       }
     }
   </script>
